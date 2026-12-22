@@ -1,0 +1,14 @@
+# Packages and build output
+node_modules/
+dist/
+.vite/
+
+# Local secrets. Keep the example file.
+.env
+.env.*
+!.env.example
+
+# Local files
+miaw-agent-local.zip
+*.log
+.DS_Store
