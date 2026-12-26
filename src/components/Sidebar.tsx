@@ -69,20 +69,9 @@ export function Sidebar({
           <button type="button" className="sidebar-brand" onClick={() => go('/')} aria-label="MIAW agent home">
             <Logo />
           </button>
-          <div className="sidebar-top-actions">
-            <button
-              type="button"
-              className="icon-btn sidebar-hide"
-              onClick={onHide}
-              title="Hide menu"
-              aria-label="Hide menu"
-            >
-              <PanelLeftClose size={18} />
-            </button>
-            <button type="button" className="icon-btn sidebar-close" onClick={onClose} aria-label="Close navigation">
-              <X size={18} />
-            </button>
-          </div>
+          <button type="button" className="icon-btn sidebar-close" onClick={onClose} aria-label="Close navigation">
+            <X size={18} />
+          </button>
         </div>
 
         <button
@@ -206,6 +195,9 @@ export function Sidebar({
           </button>
         </div>
       </aside>
+      <button type="button" className="sidebar-hide" onClick={onHide} title="Hide menu" aria-label="Hide menu">
+        <PanelLeftClose size={15} />
+      </button>
     </>
   );
 }
