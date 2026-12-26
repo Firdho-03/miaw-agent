@@ -7,7 +7,7 @@
 .app-main {
   min-height: 100vh;
   margin-left: var(--sidebar-w);
-  transition: margin-left 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .app-content {
@@ -376,28 +376,27 @@
   align-items: center;
   justify-content: center;
   width: 22px;
-  height: 72px;
+  height: 68px;
   padding: 0;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-left: 0;
-  border-radius: 0 14px 14px 0;
+  border-radius: 0 16px 16px 0;
   background: var(--sidebar-bg);
-  color: var(--ink-2);
-  box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(16px);
+  color: var(--muted);
+  backdrop-filter: blur(22px);
   transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
 .sidebar-hide:hover,
 .sidebar-reveal:hover {
-  border-color: rgba(130, 180, 255, 0.55);
-  background: rgba(122, 167, 255, 0.16);
-  color: #ffffff;
+  border-color: var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--ink);
 }
 
 @media (min-width: 961px) {
   .sidebar {
-    transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .sidebar-hide {
@@ -406,7 +405,8 @@
     left: calc(var(--sidebar-w) - 22px);
     z-index: 61;
     display: inline-flex;
-    transform: translateY(-50%);
+    transform: translate(0, -50%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
   }
 
   .app-shell.sidebar-hidden .sidebar {
@@ -414,20 +414,35 @@
   }
 
   .app-shell.sidebar-hidden .sidebar-hide {
-    display: none;
+    pointer-events: none;
+    transform: translate(calc(var(--sidebar-w) * -1.05), -50%);
   }
 
   .app-shell.sidebar-hidden .app-main {
     margin-left: 0;
   }
 
-  .app-shell.sidebar-hidden .sidebar-reveal {
+  .sidebar-reveal {
     position: fixed;
     top: 50vh;
     left: 0;
     z-index: 55;
     display: inline-flex;
-    transform: translateY(-50%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-110%, -50%);
+    transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease, visibility 0s linear 0.24s,
+      color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+
+  .app-shell.sidebar-hidden .sidebar-reveal {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) 0.08s, opacity 0.2s ease 0.08s, visibility 0s linear 0s,
+      color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
   }
 }
 
@@ -504,5 +519,6 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }
