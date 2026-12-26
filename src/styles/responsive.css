@@ -119,7 +119,7 @@
     display: grid;
   }
 
-  .sidebar-hide {
+  .sidebar-collapse {
     display: none;
   }
 

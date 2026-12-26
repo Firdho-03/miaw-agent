@@ -108,7 +108,12 @@ export function Sidebar({
           })}
         </nav>
 
-        <div className="sidebar-spacer" />
+        <div className="sidebar-spacer">
+          <button type="button" className="sidebar-collapse" onClick={onHide} title="Hide menu" aria-label="Hide menu">
+            <PanelLeftClose size={16} />
+            <span>Hide menu</span>
+          </button>
+        </div>
 
         <div className="sidebar-tip">
           <div className="sidebar-tip-mark" aria-hidden="true">
@@ -195,9 +200,6 @@ export function Sidebar({
           </button>
         </div>
       </aside>
-      <button type="button" className="sidebar-hide" onClick={onHide} title="Hide menu" aria-label="Hide menu">
-        <PanelLeftClose size={15} />
-      </button>
     </>
   );
 }
