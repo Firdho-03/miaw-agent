@@ -119,10 +119,6 @@
     display: grid;
   }
 
-  .sidebar-collapse {
-    display: none;
-  }
-
   .sidebar-overlay {
     position: fixed;
     inset: 0;

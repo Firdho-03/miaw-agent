@@ -107,7 +107,7 @@ function AppShell({ onLogout }: { onLogout: () => void }) {
         aria-label="Show menu"
         title="Show menu"
       >
-        <PanelLeftOpen size={19} />
+        <PanelLeftOpen size={15} />
       </button>
       <main className="app-main">
         <div className="app-content" key={path}>
