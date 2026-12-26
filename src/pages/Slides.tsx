@@ -45,7 +45,7 @@ const EXAMPLE_NOTES = `# The Science of Better Sleep
 ## What to remember
 Sleep is part of studying, not a rival to it. Small habits repeated most nights protect focus better than last-minute sacrifices.`;
 
-export function Slides() {
+export function Slides({ embedded = false }: { embedded?: boolean }) {
   const { decks, config, addDeck, deleteDeck, notify } = useApp();
   const { navigate, query } = useRouter();
   const settings = resolveSlideSettings(config);
@@ -216,46 +216,52 @@ export function Slides() {
       ? `Uses your workspace default: ${DENSITY_LABELS[settings.density]} (${DENSITY_HELP[settings.density].toLowerCase()}).`
       : DENSITY_HELP[noteDensity];
 
+  const headerActions = (
+    <>
+      <input
+        ref={pptxFileRef}
+        type="file"
+        accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        className="visually-hidden"
+        aria-label="Import PowerPoint file"
+        onChange={(event) => void handlePptxFile(event.target.files?.[0])}
+      />
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() => pptxFileRef.current?.click()}
+        disabled={importingPptx}
+      >
+        <Upload size={17} />
+        {importingPptx ? 'Reading slides…' : 'Import PPTX'}
+      </button>
+      <button type="button" className="btn btn-secondary" onClick={() => setAiOpen(true)}>
+        <Sparkles size={17} />
+        Ask AI
+      </button>
+      <button type="button" className="btn btn-secondary" onClick={openBlank}>
+        <Plus size={17} />
+        Blank deck
+      </button>
+      <button type="button" className="btn btn-accent" onClick={openNotes}>
+        <Sparkles size={17} />
+        Build from notes
+      </button>
+    </>
+  );
+
   return (
     <div className="page-enter slides-page">
-      <PageHeader
-        eyebrow="Presentation studio"
-        title="Slide Studio"
-        subtitle="Turn notes into a designed deck, import a PowerPoint to edit it, or begin with a blank page. Every theme handles type, color, and layout so you can focus on the idea."
-        actions={
-          <>
-            <input
-              ref={pptxFileRef}
-              type="file"
-              accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-              className="visually-hidden"
-              aria-label="Import PowerPoint file"
-              onChange={(event) => void handlePptxFile(event.target.files?.[0])}
-            />
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => pptxFileRef.current?.click()}
-              disabled={importingPptx}
-            >
-              <Upload size={17} />
-              {importingPptx ? 'Reading slides…' : 'Import PPTX'}
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={() => setAiOpen(true)}>
-              <Sparkles size={17} />
-              Ask AI
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={openBlank}>
-              <Plus size={17} />
-              Blank deck
-            </button>
-            <button type="button" className="btn btn-accent" onClick={openNotes}>
-              <Sparkles size={17} />
-              Build from notes
-            </button>
-          </>
-        }
-      />
+      {embedded ? (
+        <div className="studio-toolbar">{headerActions}</div>
+      ) : (
+        <PageHeader
+          eyebrow="Presentation studio"
+          title="Slide Studio"
+          subtitle="Turn notes into a designed deck, import a PowerPoint to edit it, or begin with a blank page. Every theme handles type, color, and layout so you can focus on the idea."
+          actions={headerActions}
+        />
+      )}
 
       <section className="card studio-strip" aria-label="How Slide Studio works">
         <div className="studio-strip-lead">

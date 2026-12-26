@@ -87,10 +87,10 @@ Home shows a gentle reminder to export a backup until you make one, and again af
 ## Main sections
 
 - **Home**: overview and quick links.
-- **Assignments**: tasks grouped by course, with linked documents, readings, and decks.
-- **Documents**: write and format essays and notes, with a local writing check.
+- **Search**: at the top of the menu. Find documents, decks, readings, and assignments in one place.
+- **Assignments & Planner**: one list for deadlines, tasks, and linked documents, readings, and decks, with a focus timer and calendar or spreadsheet export.
+- **Documents & Slides**: one place to write and format documents and to build and export slide decks.
+- **AI Chat**: chat with Gemini, GPT, and other AI providers that you set up.
 - **Reader & Convert**: read files, convert them, and send quotes to a document.
-- **Slide Studio**: build and export slide decks.
-- **Study Planner**: plan tasks and use the focus timer.
-- **Search**: find documents, decks, readings, and assignments in one place.
 - **Developer controls**: set AI providers, keys, and models, choose slide defaults, and export or restore backups.
+- Use the menu button at the top of the sidebar to hide the menu. Choose the button at the top left to show it again.

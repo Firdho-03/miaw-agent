@@ -7,6 +7,7 @@
 .app-main {
   min-height: 100vh;
   margin-left: var(--sidebar-w);
+  transition: margin-left 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
 .app-content {
@@ -33,6 +34,12 @@
 
 .mobile-topbar {
   display: none;
+}
+
+.mobile-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* ---------------------------------- Logo ---------------------------------- */
@@ -113,8 +120,51 @@
   text-align: left;
 }
 
+.sidebar-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sidebar-hide {
+  display: grid;
+}
+
 .sidebar-close {
   display: none;
+}
+
+.sidebar-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  margin-bottom: 18px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-strong);
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 550;
+  text-align: left;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.sidebar-search svg {
+  flex: 0 0 auto;
+}
+
+.sidebar-search:hover {
+  border-color: rgba(130, 180, 255, 0.5);
+  color: var(--ink);
+}
+
+.sidebar-search.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 
 .sidebar-nav {
@@ -136,13 +186,13 @@
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   height: 46px;
   padding: 0 12px;
   border-radius: 14px;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 550;
   text-align: left;
   transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
@@ -324,6 +374,68 @@
 
 .sidebar-overlay {
   display: none;
+}
+
+.sidebar-reveal {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  background: var(--surface-strong);
+  color: var(--ink-2);
+  box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(12px);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.sidebar-reveal:hover {
+  border-color: rgba(130, 180, 255, 0.5);
+  background: rgba(122, 167, 255, 0.14);
+  color: #ffffff;
+}
+
+@media (min-width: 961px) {
+  .sidebar {
+    transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  .app-shell.sidebar-hidden .sidebar {
+    transform: translateX(-105%);
+  }
+
+  .app-shell.sidebar-hidden .app-main {
+    margin-left: 0;
+  }
+
+  .app-shell.sidebar-hidden .app-content {
+    padding-top: 78px;
+  }
+
+  .app-shell.sidebar-hidden .sidebar-reveal {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    z-index: 55;
+    display: inline-flex;
+  }
+}
+
+/* --------------------------- Documents & slides --------------------------- */
+
+.studio-switch {
+  display: flex;
+  margin-bottom: 22px;
+}
+
+.studio-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 22px;
 }
 
 /* ------------------------------ Page headers ------------------------------- */

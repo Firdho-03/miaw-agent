@@ -119,6 +119,10 @@
     display: grid;
   }
 
+  .sidebar-hide {
+    display: none;
+  }
+
   .sidebar-overlay {
     position: fixed;
     inset: 0;
@@ -169,6 +173,10 @@
 
   .page-header-actions {
     justify-content: flex-start;
+  }
+
+  .dash-page .glance-stat {
+    padding: 12px 10px;
   }
 
   .deck-workspace {
@@ -598,6 +606,29 @@
   .planner-card-head .segmented {
     width: 100%;
     justify-content: space-between;
+  }
+
+  .planner-page .planner-task {
+    flex-wrap: wrap;
+  }
+
+  .planner-page .planner-task-tools {
+    width: 100%;
+    justify-content: flex-end;
+    padding-left: 34px;
+  }
+
+  .studio-switch .segmented {
+    width: 100%;
+  }
+
+  .studio-switch .segmented-item {
+    flex: 1;
+    padding: 0 8px;
+  }
+
+  .studio-toolbar {
+    justify-content: flex-start;
   }
 
   .planner-card-head .segmented-item {

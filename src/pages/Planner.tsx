@@ -1,20 +1,25 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
+  ArrowRight,
+  BookOpen,
   CalendarDays,
   Check,
   CircleCheck,
   Download,
+  FileText,
   ListChecks,
   Pause,
   Pencil,
   Play,
   Plus,
+  Presentation,
   RotateCcw,
   Timer,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { ConfirmDialog, Field, Modal, PageHeader, Segmented } from '../components/ui';
+import { getAssignmentResources, type AssignmentResources } from '../lib/assignments';
 import { downloadText } from '../lib/files';
 import { useRouter } from '../lib/router';
 import { useApp } from '../lib/store';
@@ -46,6 +51,7 @@ const EMPTY_FORM: TaskFormState = {
   priority: 'medium',
   notes: '',
 };
+const EMPTY_RESOURCES: AssignmentResources = { documents: [], readings: [], savedReadings: [], decks: [] };
 
 function formatClock(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
@@ -54,7 +60,7 @@ function formatClock(totalSeconds: number): string {
 }
 
 export function Planner() {
-  const { tasks, addTask, updateTask, deleteTask, importTasks, notify } = useApp();
+  const { tasks, docs, decks, readings, addTask, updateTask, deleteTask, importTasks, notify } = useApp();
   const { navigate } = useRouter();
   const [filter, setFilter] = useState<Filter>('all');
   const [taskModalOpen, setTaskModalOpen] = useState(false);
@@ -85,6 +91,11 @@ export function Planner() {
     [tasks],
   );
   const dueNow = openTasks.filter((task) => task.due <= today).length;
+
+  const resourceMap = useMemo(
+    () => new Map(tasks.map((task) => [task.id, getAssignmentResources(task, docs, decks, readings)])),
+    [tasks, docs, decks, readings],
+  );
 
   const groups = useMemo(() => {
     const result: { key: string; label: string; hint: string; items: Task[] }[] = [];
@@ -267,9 +278,9 @@ export function Planner() {
   return (
     <div className="page-enter planner-page">
       <PageHeader
-        eyebrow="Study planner"
-        title="Plan the week. Protect your focus."
-        subtitle="Keep deadlines, courses, and priorities in one calm list. Then export your plan to a calendar or spreadsheet."
+        eyebrow="Study planner & assignments"
+        title="Plan the week. Finish the work."
+        subtitle="Keep deadlines, courses, and priorities in one calm list. Open a task to see its documents, readings, and decks, or use the focus timer and export your plan."
         actions={
           <>
             <input
@@ -356,57 +367,85 @@ export function Planner() {
                     <span className="task-group-hint">{group.hint}</span>
                   </div>
                   <ul className="planner-list">
-                    {group.items.map((task) => (
-                      <li key={task.id} className={cx('planner-task', task.done && 'is-done')}>
-                        <button
-                          type="button"
-                          className={cx('task-check', task.done && 'is-checked')}
-                          aria-label={task.done ? `Mark “${task.title}” as open` : `Mark “${task.title}” as done`}
-                          aria-pressed={task.done}
-                          onClick={() => updateTask(task.id, { done: !task.done })}
-                        >
-                          <Check size={13} strokeWidth={3} />
-                        </button>
-                        <div className="planner-task-copy">
+                    {group.items.map((task) => {
+                      const resources = resourceMap.get(task.id) ?? EMPTY_RESOURCES;
+                      const readingCount = resources.readings.length + resources.savedReadings.length;
+                      return (
+                        <li key={task.id} className={cx('planner-task', task.done && 'is-done')}>
                           <button
                             type="button"
-                            className="planner-task-title"
-                            title="Open assignment"
-                            onClick={() => navigate(`/assignments/${task.id}`)}
+                            className={cx('task-check', task.done && 'is-checked')}
+                            aria-label={task.done ? `Mark “${task.title}” as open` : `Mark “${task.title}” as done`}
+                            aria-pressed={task.done}
+                            onClick={() => updateTask(task.id, { done: !task.done })}
                           >
-                            {task.title}
+                            <Check size={13} strokeWidth={3} />
                           </button>
-                          <div className="planner-task-meta">
-                            {task.course && <span className="tag">{task.course}</span>}
-                            <span className={cx('due-text', !task.done && isOverdue(task.due) && 'is-overdue')}>
-                              {task.done ? `Due ${dueLabel(task.due).toLowerCase()}` : dueLabel(task.due)}
-                            </span>
-                            <span className={cx('priority-pill', `priority-${task.priority}`)}>{task.priority}</span>
+                          <div className="planner-task-copy">
+                            <button
+                              type="button"
+                              className="planner-task-title"
+                              title="Open assignment"
+                              onClick={() => navigate(`/assignments/${task.id}`)}
+                            >
+                              {task.title}
+                            </button>
+                            <div className="planner-task-meta">
+                              {task.course && <span className="tag">{task.course}</span>}
+                              <span className={cx('due-text', !task.done && isOverdue(task.due) && 'is-overdue')}>
+                                {task.done ? `Due ${dueLabel(task.due).toLowerCase()}` : dueLabel(task.due)}
+                              </span>
+                              <span className={cx('priority-pill', `priority-${task.priority}`)}>{task.priority}</span>
+                            </div>
+                            <div className="assignment-index-materials">
+                              <span>
+                                <FileText size={14} />
+                                {resources.documents.length} {pluralize(resources.documents.length, 'document')}
+                              </span>
+                              <span>
+                                <BookOpen size={14} />
+                                {readingCount} {pluralize(readingCount, 'reading')}
+                              </span>
+                              <span>
+                                <Presentation size={14} />
+                                {resources.decks.length} {pluralize(resources.decks.length, 'deck')}
+                              </span>
+                            </div>
+                            {task.notes && <p className="planner-task-notes">{task.notes}</p>}
                           </div>
-                          {task.notes && <p className="planner-task-notes">{task.notes}</p>}
-                        </div>
-                        <div className="planner-task-actions">
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            aria-label={`Edit “${task.title}”`}
-                            title="Edit task"
-                            onClick={() => openEditTask(task)}
-                          >
-                            <Pencil size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-btn icon-btn-danger"
-                            aria-label={`Delete “${task.title}”`}
-                            title="Delete task"
-                            onClick={() => setConfirmTask(task)}
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </li>
-                    ))}
+                          <div className="planner-task-tools">
+                            <div className="planner-task-actions">
+                              <button
+                                type="button"
+                                className="icon-btn"
+                                aria-label={`Edit “${task.title}”`}
+                                title="Edit task"
+                                onClick={() => openEditTask(task)}
+                              >
+                                <Pencil size={16} />
+                              </button>
+                              <button
+                                type="button"
+                                className="icon-btn icon-btn-danger"
+                                aria-label={`Delete “${task.title}”`}
+                                title="Delete task"
+                                onClick={() => setConfirmTask(task)}
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn btn-dark btn-sm planner-task-open"
+                              onClick={() => navigate(`/assignments/${task.id}`)}
+                            >
+                              Open
+                              <ArrowRight size={15} />
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ))}

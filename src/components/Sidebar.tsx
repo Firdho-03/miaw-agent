@@ -1,4 +1,4 @@
-import { BookOpen, Check, ClipboardList, FileText, Home, ListChecks, LogOut, Palette, Presentation, Search, SlidersHorizontal, X } from 'lucide-react';
+import { BookOpen, Check, ClipboardList, FileText, Home, LogOut, MessageCircle, Palette, PanelLeftClose, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useState, type ComponentType } from 'react';
 import { useApp } from '../lib/store';
 import { useRouter } from '../lib/router';
@@ -11,19 +11,40 @@ interface NavItem {
   label: string;
   to: string;
   icon: ComponentType<{ size?: number; strokeWidth?: number }>;
+  matches?: string[];
 }
 
 const MAIN_NAV: NavItem[] = [
   { key: 'home', label: 'Home', to: '/', icon: Home },
-  { key: 'assignments', label: 'Assignments', to: '/assignments', icon: ClipboardList },
-  { key: 'documents', label: 'Documents', to: '/documents', icon: FileText },
-  { key: 'search', label: 'Search', to: '/search', icon: Search },
+  {
+    key: 'assignments',
+    label: 'Assignments & Planner',
+    to: '/assignments',
+    icon: ClipboardList,
+    matches: ['assignments', 'planner'],
+  },
+  {
+    key: 'documents',
+    label: 'Documents & Slides',
+    to: '/documents',
+    icon: FileText,
+    matches: ['documents', 'slides'],
+  },
+  { key: 'chat', label: 'AI Chat', to: '/chat', icon: MessageCircle },
   { key: 'reader', label: 'Reader & Convert', to: '/reader', icon: BookOpen },
-  { key: 'slides', label: 'Slide Studio', to: '/slides', icon: Presentation },
-  { key: 'planner', label: 'Study Planner', to: '/planner', icon: ListChecks },
 ];
 
-export function Sidebar({ mobileOpen, onClose, onLogout }: { mobileOpen: boolean; onClose: () => void; onLogout: () => void }) {
+export function Sidebar({
+  mobileOpen,
+  onClose,
+  onHide,
+  onLogout,
+}: {
+  mobileOpen: boolean;
+  onClose: () => void;
+  onHide: () => void;
+  onLogout: () => void;
+}) {
   const { path, navigate } = useRouter();
   const { docs, decks, tasks, config, saveConfig } = useApp();
   const [themeOpen, setThemeOpen] = useState(false);
@@ -32,9 +53,7 @@ export function Sidebar({ mobileOpen, onClose, onLogout }: { mobileOpen: boolean
 
   const badges: Record<string, number | undefined> = {
     assignments: tasks.filter((task) => !task.done).length,
-    documents: docs.length,
-    slides: decks.length,
-    planner: tasks.filter((task) => !task.done).length,
+    documents: docs.length + decks.length,
   };
 
   const go = (to: string) => {
@@ -50,16 +69,37 @@ export function Sidebar({ mobileOpen, onClose, onLogout }: { mobileOpen: boolean
           <button type="button" className="sidebar-brand" onClick={() => go('/')} aria-label="MIAW agent home">
             <Logo />
           </button>
-          <button type="button" className="icon-btn sidebar-close" onClick={onClose} aria-label="Close navigation">
-            <X size={18} />
-          </button>
+          <div className="sidebar-top-actions">
+            <button
+              type="button"
+              className="icon-btn sidebar-hide"
+              onClick={onHide}
+              title="Hide menu"
+              aria-label="Hide menu"
+            >
+              <PanelLeftClose size={18} />
+            </button>
+            <button type="button" className="icon-btn sidebar-close" onClick={onClose} aria-label="Close navigation">
+              <X size={18} />
+            </button>
+          </div>
         </div>
+
+        <button
+          type="button"
+          className={cx('sidebar-search', segment === 'search' && 'is-active')}
+          onClick={() => go('/search')}
+          aria-label="Search your workspace"
+        >
+          <Search size={17} strokeWidth={2} />
+          <span>Search…</span>
+        </button>
 
         <nav className="sidebar-nav" aria-label="Workspace">
           <div className="sidebar-label">Workspace</div>
           {MAIN_NAV.map((item) => {
             const Icon = item.icon;
-            const active = segment === item.key;
+            const active = item.matches ? item.matches.includes(segment) : segment === item.key;
             const badge = badges[item.key];
             return (
               <button

@@ -779,15 +779,21 @@ async function readEventStream(
   return clean;
 }
 
+export interface WireMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
 async function callProvider(
   def: AiProviderDef,
   key: string,
   model: string,
-  messages: { system: string; user: string },
+  messages: WireMessage[],
   output: AiOutput,
   signal?: AbortSignal,
   timeoutMs = REQUEST_TIMEOUT_MS,
   onPartial?: (text: string) => void,
+  temperature = 0.4,
 ): Promise<string> {
   const controller = new AbortController();
   let timedOut = false;
@@ -815,8 +821,13 @@ async function callProvider(
     body = {
       model,
       max_tokens: maxTokens,
-      system: messages.system,
-      messages: [{ role: 'user', content: messages.user }],
+      system: messages
+        .filter((message) => message.role === 'system')
+        .map((message) => message.content)
+        .join('\n\n'),
+      messages: messages
+        .filter((message) => message.role !== 'system')
+        .map((message) => ({ role: message.role, content: message.content })),
     };
   } else {
     url = `${def.baseUrl}/chat/completions`;
@@ -827,11 +838,8 @@ async function callProvider(
     }
     body = {
       model,
-      messages: [
-        { role: 'system', content: messages.system },
-        { role: 'user', content: messages.user },
-      ],
-      temperature: 0.4,
+      messages,
+      temperature,
     };
     // Thinking models can spend the whole token budget on hidden reasoning and send no text.
     // Keep reasoning short: Google calls it reasoning_effort, OpenRouter calls it reasoning.effort.
@@ -964,7 +972,10 @@ export async function generateWithAi(settings: AiSettings, params: AiRunParams):
   }
   const maxSlides = params.maxSlides ?? 12;
   const built = buildMessages(params.output, params.sourceText, params.sourceTitle, params.prompt, maxSlides);
-  const messages = { system: built.system, user: built.user };
+  const messages: WireMessage[] = [
+    { role: 'system', content: built.system },
+    { role: 'user', content: built.user },
+  ];
   const attempts: AiAttempt[] = [];
 
   for (let index = 0; index < chain.length; index += 1) {
@@ -1028,12 +1039,127 @@ export async function testProviderKey(def: AiProviderDef, key: string, model: st
     def,
     key,
     model,
-    { system: 'You are a connection test. Reply with one short word.', user: 'Reply with the single word: OK' },
+    [
+      { role: 'system', content: 'You are a connection test. Reply with one short word.' },
+      { role: 'user', content: 'Reply with the single word: OK' },
+    ],
     'summary',
     undefined,
     20000,
   );
   return reply.replace(/\s+/g, ' ').trim().slice(0, 40);
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                    Chat                                    */
+/* -------------------------------------------------------------------------- */
+
+export interface AiChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+const CHAT_SYSTEM_PROMPT =
+  'You are the study chat assistant inside MIAW agent, a workspace for college students. Answer clearly and accurately in simple, direct language. Help the student understand, practice, and study. If you are not sure about a fact, say so. Keep answers focused; use short paragraphs, lists, or Markdown when they help. Reply in the same language as the student.';
+
+const CHAT_HISTORY_MAX_TURNS = 16;
+const CHAT_HISTORY_MAX_CHARS = 24000;
+
+/** Keep the newest turns that fit in the chat window. The newest turn (the new question) always stays. */
+export function trimChatHistory(turns: AiChatTurn[]): AiChatTurn[] {
+  const out: AiChatTurn[] = [];
+  let chars = 0;
+  for (let index = turns.length - 1; index >= 0; index -= 1) {
+    const content = turns[index].content.trim();
+    if (!content) continue;
+    if (out.length >= CHAT_HISTORY_MAX_TURNS) break;
+    if (index < turns.length - 1 && chars + content.length > CHAT_HISTORY_MAX_CHARS) break;
+    out.unshift({ role: turns[index].role, content: content.slice(0, CHAT_HISTORY_MAX_CHARS) });
+    chars += content.length;
+  }
+  return out;
+}
+
+export interface ChatRunParams {
+  /** The conversation so far. The last turn must be the new user message. */
+  messages: AiChatTurn[];
+  onlyProviders?: AiProviderId[];
+  signal?: AbortSignal;
+  onAttempt?: (item: AiChainItem, index: number, total: number) => void;
+  /** Called with the full reply text so far while a provider streams its answer. */
+  onText?: (text: string) => void;
+}
+
+export interface ChatRunResult {
+  text: string;
+  providerId: AiProviderId;
+  providerName: string;
+  model: string;
+  keySource: AiKeySource;
+  usedFallback: boolean;
+  attempts: AiAttempt[];
+}
+
+/** Send a chat conversation to the first ready provider. Falls back like Ask AI. */
+export async function chatWithAi(settings: AiSettings, params: ChatRunParams): Promise<ChatRunResult> {
+  const all = getChain(settings);
+  const chain = params.onlyProviders ? all.filter((item) => params.onlyProviders!.includes(item.id)) : all;
+  if (!chain.length) {
+    throw new AiError('No AI provider has a key yet.', []);
+  }
+  if (chain.every((item) => item.keySource === 'shared') && loadSharedQuota().left <= 0) {
+    throw new AiError(
+      `The shared keys reached today's limit of ${SHARED_DAILY_LIMIT} requests for this browser. Add your own key in Developer controls to keep going. The limit resets tomorrow.`,
+      [],
+    );
+  }
+  const turns = trimChatHistory(params.messages);
+  if (!turns.length || turns[turns.length - 1].role !== 'user') {
+    throw new Error('Type a message first.');
+  }
+  const wire: WireMessage[] = [{ role: 'system', content: CHAT_SYSTEM_PROMPT }, ...turns];
+  const attempts: AiAttempt[] = [];
+
+  for (let index = 0; index < chain.length; index += 1) {
+    if (params.signal?.aborted) throw abortError();
+    const item = chain[index];
+    params.onAttempt?.(item, index, chain.length);
+    try {
+      const text = await callProvider(
+        item.def,
+        item.key,
+        item.model,
+        wire,
+        'document',
+        params.signal,
+        REQUEST_TIMEOUT_MS,
+        params.onText,
+        0.7,
+      );
+      if (item.keySource === 'shared') addSharedQuotaUse();
+      return {
+        text,
+        providerId: item.id,
+        providerName: item.name,
+        model: item.model,
+        keySource: item.keySource,
+        usedFallback: index > 0,
+        attempts,
+      };
+    } catch (error) {
+      if (isAbortError(error) || params.signal?.aborted) throw abortError();
+      if (item.keySource === 'shared') addSharedQuotaUse();
+      const message =
+        error instanceof AttemptError
+          ? error.userMessage
+          : error instanceof Error && error.message
+            ? error.message
+            : 'Unknown error.';
+      attempts.push({ providerId: item.id, providerName: item.name, message });
+    }
+  }
+
+  throw new AiError('Every AI provider failed.', attempts);
 }
 
 /* -------------------------------------------------------------------------- */

@@ -184,11 +184,26 @@
   line-height: 1.5;
 }
 
+.planner-task .assignment-index-materials {
+  margin-top: 0;
+}
+
+.planner-task-tools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
 .planner-task-actions {
   display: flex;
   gap: 2px;
   opacity: 0.65;
   transition: opacity 0.15s ease;
+}
+
+.planner-task-open {
+  white-space: nowrap;
 }
 
 .planner-task:hover .planner-task-actions,

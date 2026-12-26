@@ -38,7 +38,7 @@ function excerptOf(content: string): string {
   return `${plain.slice(0, 132).replace(/\s+\S*$/, '')}…`;
 }
 
-export function Documents() {
+export function Documents({ embedded = false }: { embedded?: boolean }) {
   const { docs, config, createDoc, addImportedDoc, deleteDoc, notify } = useApp();
   const { navigate, query } = useRouter();
   const [showTemplates, setShowTemplates] = useState(false);
@@ -85,41 +85,47 @@ export function Documents() {
     }
   };
 
+  const headerActions = (
+    <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={ACCEPT_ATTR}
+        className="visually-hidden"
+        onChange={(event) => void handleImport(event.target.files?.[0])}
+      />
+      <button type="button" className="btn btn-secondary" onClick={() => setAiOpen(true)}>
+        <Sparkles size={17} />
+        Ask AI
+      </button>
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() => fileInputRef.current?.click()}
+        disabled={importing}
+      >
+        <Upload size={17} />
+        {importing ? 'Reading…' : 'Import file'}
+      </button>
+      <button type="button" className="btn btn-accent" onClick={() => setShowTemplates(true)}>
+        <Plus size={18} />
+        New document
+      </button>
+    </>
+  );
+
   return (
     <div className="page-enter">
-      <PageHeader
-        eyebrow="Writing studio"
-        title="Documents"
-        subtitle="Start from a structure made for the task, shape every page, then export a polished Word or PDF file."
-        actions={
-          <>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={ACCEPT_ATTR}
-              className="visually-hidden"
-              onChange={(event) => void handleImport(event.target.files?.[0])}
-            />
-            <button type="button" className="btn btn-secondary" onClick={() => setAiOpen(true)}>
-              <Sparkles size={17} />
-              Ask AI
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={importing}
-            >
-              <Upload size={17} />
-              {importing ? 'Reading…' : 'Import file'}
-            </button>
-            <button type="button" className="btn btn-accent" onClick={() => setShowTemplates(true)}>
-              <Plus size={18} />
-              New document
-            </button>
-          </>
-        }
-      />
+      {embedded ? (
+        <div className="studio-toolbar">{headerActions}</div>
+      ) : (
+        <PageHeader
+          eyebrow="Writing studio"
+          title="Documents"
+          subtitle="Start from a structure made for the task, shape every page, then export a polished Word or PDF file."
+          actions={headerActions}
+        />
+      )}
 
       <section className="template-section" aria-labelledby="template-heading">
         <div className="section-head">
